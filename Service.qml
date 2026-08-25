@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.Commons
 
@@ -29,6 +30,14 @@ Item {
   property int failedAttempts: 0
   property string backgroundPath: ""
   property int backgroundVersion: 0
+  // UPower reports percentage as 0..1, matching how Omarchy's own battery
+  // service reads it; the lock screen works in whole percent.
+  readonly property var batteryDevice: UPower.displayDevice
+  readonly property bool batteryPresent: !!(batteryDevice && batteryDevice.isPresent)
+  readonly property real batteryPercent: batteryPresent ? batteryDevice.percentage * 100 : 100
+  readonly property bool batteryCharging: batteryPresent
+    && batteryDevice.state === UPowerDeviceState.Charging
+
   property string lastEvent: "init"
   property string lastEventAt: ""
   property bool strandedLock: false
@@ -282,6 +291,9 @@ Item {
         inputEnabled: root.lockRequested
         card: cards.currentCard
         cardError: cards.loadError
+        batteryPercent: root.batteryPercent
+        batteryCharging: root.batteryCharging
+        batteryPresent: root.batteryPresent
         loadBackground: root.locked
         passwordText: root.enteredPassword
         onPasswordTextEdited: function(password) { root.enteredPassword = password }
@@ -314,6 +326,9 @@ Item {
       inputEnabled: false
       card: cards.currentCard
       cardError: cards.loadError
+      batteryPercent: root.batteryPercent
+      batteryCharging: root.batteryCharging
+      batteryPresent: root.batteryPresent
       loadBackground: root.previewVisible
       passwordText: ""
     }

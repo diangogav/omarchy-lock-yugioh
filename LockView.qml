@@ -28,6 +28,9 @@ Item {
 
   property var card: null
   property string cardError: ""
+  property real batteryPercent: 100
+  property bool batteryCharging: false
+  property bool batteryPresent: false
   property bool syncingPasswordText: false
 
   readonly property var theme: Attributes.attributeTheme(card ? card.attribute : null)
@@ -353,6 +356,17 @@ Item {
           font.family: Style.font.family
           font.pixelSize: 19
         }
+      }
+
+      // ---- Life points ---------------------------------------------------
+      // Hidden entirely on a machine with no battery, where a permanently full
+      // counter would be decoration pretending to be information.
+      LpCounter {
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: root.batteryPresent
+        batteryPercent: root.batteryPercent
+        charging: root.batteryCharging
+        accent: root.theme.accent
       }
     }
 

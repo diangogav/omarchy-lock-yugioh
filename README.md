@@ -69,6 +69,7 @@ over gets your IP blocked for an hour.
 | Level / Rank / Link rating | Shown in the card identity line |
 | ATK / DEF | Stat row (hidden for Spells and Traps) |
 | Effect / flavour text | Card text box below the art |
+| Life Points | Battery charge, on an 8000 LP scale |
 
 Spells and Traps report no attribute, so they get synthetic `SPELL` and `TRAP`
 tokens with their own frame colours. XYZ monsters report their Rank in the
@@ -84,9 +85,10 @@ normalizer handles all three.
 | `CardService.qml` | Reads the local pool, draws one card per lock |
 | `Ambient.qml` | Parameterised mote field, one tuning row per attribute |
 | `HoloCard.qml` | Perspective tilt, specular glare and rainbow foil |
+| `LpCounter.qml` | Battery as a compact life-point readout |
 | `lib/Holo.js` | Tilt, glare and foil-sheen maths. Tested. |
 | `lib/CardData.js` | Normalizes a YGOPRODeck card. Tested. |
-| `lib/Attributes.js` | Attribute → colour, glow and ambient effect. Tested. |
+| `lib/Attributes.js` | Attribute → colour/effect, battery → LP. Tested. |
 | `bin/ygo-lock-fetch` | Populates the local cache |
 
 `Service.qml` is a fork of `/usr/share/omarchy/shell/plugins/lock/Service.qml`
