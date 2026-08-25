@@ -121,55 +121,23 @@ Item {
       spacing: 26
 
       // ---- Card artwork -----------------------------------------------
-      Item {
+      HoloCard {
         width: root.cardWidth
         height: root.cardHeight
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.hasCard
 
-        Rectangle {
-          id: cardFrame
-          anchors.fill: parent
-          radius: 10
-          color: "#0b0b10"
-          border.width: 2
-          border.color: root.theme.accent
+        artSource: root.hasCard ? root.fileUrl(root.card.imageLocal) : ""
+        cardName: root.hasCard ? root.card.name : ""
+        accent: root.theme.accent
 
-          Image {
-            id: art
-            anchors.fill: parent
-            anchors.margins: 2
-            source: root.hasCard ? root.fileUrl(root.card.imageLocal) : ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            sourceSize.width: root.cardWidth * 2
-            visible: status === Image.Ready
-          }
+        // The idle drift and hover tracking cost frames, so they stop once the
+        // surface is neither shown nor accepting input.
+        interactive: root.loadBackground || root.inputEnabled
 
-          // A card whose art failed to decode still shows its name rather
-          // than an empty rectangle.
-          Text {
-            anchors.centerIn: parent
-            width: parent.width - 32
-            visible: art.status !== Image.Ready
-            text: root.hasCard ? root.card.name : ""
-            color: root.theme.accent
-            font.family: Style.font.family
-            font.pixelSize: 20
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-          }
-        }
-
-        MultiEffect {
-          anchors.fill: cardFrame
-          source: cardFrame
-          shadowEnabled: true
-          shadowColor: root.theme.accent
-          shadowBlur: 1.0
-          shadowOpacity: 0.5
-          autoPaddingEnabled: true
-        }
+        // The card sits above the view's wake MouseArea, so without this the
+        // display would blank while the user was moving the pointer over it.
+        onPointerMoved: root.wakeRequested()
 
         // Redrawn on every lock, so the card announces itself.
         NumberAnimation on scale {
