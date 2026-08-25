@@ -1,0 +1,97 @@
+import QtQuick
+
+// Attribute-driven backdrop. One parameterised mote field rather than nine
+// bespoke effects: the attributes differ in motion, size and direction, not in
+// kind, so a single primitive with a tuning table stays far easier to extend
+// than nine near-copies. Add a row to EFFECTS to add an attribute.
+Item {
+  id: root
+
+  property string effect: "embers"
+  property color tint: "#8b5cf6"
+  property int density: 28
+  property bool active: true
+
+  readonly property var effects: ({
+    // rise: vertical drift (negative rises), sway: horizontal wander,
+    // size: mote radius, life: travel duration in ms, alpha: peak opacity.
+    "embers":  { rise: -1.0, sway: 0.35, size: 3,  life: 9000,  alpha: 0.55, round: true },
+    "rays":    { rise: -0.3, sway: 0.10, size: 2,  life: 14000, alpha: 0.40, round: true },
+    "flames":  { rise: -1.6, sway: 0.55, size: 4,  life: 6500,  alpha: 0.65, round: true },
+    "bubbles": { rise: -0.8, sway: 0.45, size: 5,  life: 11000, alpha: 0.35, round: true },
+    "dust":    { rise:  0.4, sway: 0.30, size: 2,  life: 13000, alpha: 0.30, round: true },
+    "gusts":   { rise: -0.2, sway: 1.00, size: 3,  life: 7500,  alpha: 0.35, round: false },
+    "aureole": { rise: -0.5, sway: 0.20, size: 4,  life: 10000, alpha: 0.60, round: true },
+    "sigils":  { rise: -0.6, sway: 0.25, size: 3,  life: 12000, alpha: 0.45, round: false },
+    "shards":  { rise:  1.2, sway: 0.20, size: 3,  life: 8000,  alpha: 0.50, round: false }
+  })
+
+  readonly property var spec: effects[effect] || effects["embers"]
+
+  clip: true
+
+  Repeater {
+    model: root.active ? root.density : 0
+
+    delegate: Rectangle {
+      id: mote
+
+      // Deterministic per-index scatter keeps motes from clumping at spawn
+      // while avoiding a visible restart when the field reloads.
+      readonly property real seed: (index * 0.6180339887) % 1.0
+      readonly property real seedB: (index * 0.3819660113) % 1.0
+      readonly property real drift: root.spec.sway * root.width * 0.25
+
+      width: root.spec.size * (0.6 + seedB * 0.9)
+      height: root.spec.round ? width : width * 2.4
+      radius: root.spec.round ? width / 2 : 1
+      color: root.tint
+      opacity: 0
+
+      x: seed * root.width
+      y: root.spec.rise < 0 ? root.height + height : -height
+
+      SequentialAnimation {
+        running: root.active
+        loops: Animation.Infinite
+
+        PauseAnimation { duration: Math.round(mote.seedB * root.spec.life) }
+
+        ParallelAnimation {
+          NumberAnimation {
+            target: mote
+            property: "y"
+            from: root.spec.rise < 0 ? root.height + mote.height : -mote.height
+            to: root.spec.rise < 0 ? -mote.height : root.height + mote.height
+            duration: root.spec.life * (0.7 + mote.seed * 0.6)
+            easing.type: Easing.Linear
+          }
+
+          SequentialAnimation {
+            NumberAnimation {
+              target: mote
+              property: "x"
+              to: mote.x + mote.drift
+              duration: root.spec.life * 0.5
+              easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+              target: mote
+              property: "x"
+              to: mote.x - mote.drift
+              duration: root.spec.life * 0.5
+              easing.type: Easing.InOutSine
+            }
+          }
+
+          // Fades in and back out so motes never pop at the screen edge.
+          SequentialAnimation {
+            NumberAnimation { target: mote; property: "opacity"; to: root.spec.alpha; duration: root.spec.life * 0.25 }
+            PauseAnimation { duration: root.spec.life * 0.5 }
+            NumberAnimation { target: mote; property: "opacity"; to: 0; duration: root.spec.life * 0.25 }
+          }
+        }
+      }
+    }
+  }
+}

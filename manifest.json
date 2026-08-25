@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.diangogav.lock-yugioh",
+  "name": "Yu-Gi-Oh Lock",
+  "version": "0.1.0",
+  "author": "Diango",
+  "description": "Quickshell session lock that draws a random Yu-Gi-Oh card, colours itself by the card's Attribute and renders battery charge as Life Points.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

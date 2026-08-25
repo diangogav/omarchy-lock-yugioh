@@ -1,0 +1,7 @@
+# Card artwork is never committed. It is Konami/4K Media copyright, pulled at
+# the user's request into their own cache directory. See LICENSING.md.
+*.jpg
+*.jpeg
+*.png
+cache/
+node_modules/

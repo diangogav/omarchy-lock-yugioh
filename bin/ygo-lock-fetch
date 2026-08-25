@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+#
+# Populates the local card cache for the Yu-Gi-Oh lock screen.
+#
+# No card artwork ships in this repository. Images are pulled once, at the
+# user's request, into their own cache directory and never leave it. See
+# LICENSING.md for why that boundary matters.
+#
+# Usage:
+#   ygo-lock-fetch [--count N] [--filter 'type=Effect Monster'] [--force]
+
+set -euo pipefail
+
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-lock-yugioh"
+IMAGE_DIR="$CACHE_DIR/images"
+CARDS_FILE="$CACHE_DIR/cards.json"
+API="https://db.ygoprodeck.com/api/v7/cardinfo.php"
+
+# YGOPRODeck allows 20 requests/second and blocks the IP for an hour past that.
+# Image downloads are paced well under the limit; a lock screen is not worth an
+# hour of blacklist.
+REQUEST_DELAY="0.12"
+USER_AGENT="omarchy-lock-yugioh (https://github.com/diango/omarchy-lock-yugioh)"
+
+COUNT=60
+FILTER="type=Effect Monster"
+FORCE=0
+
+die() { printf 'ygo-lock-fetch: %s\n' "$1" >&2; exit 1; }
+info() { printf '  %s\n' "$1"; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --count)  COUNT="${2:-}"; shift 2 ;;
+    --filter) FILTER="${2:-}"; shift 2 ;;
+    --force)  FORCE=1; shift ;;
+    -h|--help) sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown argument: $1" ;;
+  esac
+done
+
+[[ "$COUNT" =~ ^[0-9]+$ ]] || die "--count must be a positive integer, got: $COUNT"
+(( COUNT > 0 )) || die "--count must be greater than zero"
+
+for tool in curl jq; do
+  command -v "$tool" >/dev/null 2>&1 || die "missing required tool: $tool"
+done
+
+api_get() {
+  curl -sSfL --retry 3 --retry-delay 2 --max-time 30 \
+    -A "$USER_AGENT" --get "$API" "$@"
+}
+
+mkdir -p "$IMAGE_DIR"
+
+# A random offset into the filtered pool is what makes each cache a different
+# set of cards. Asking for the total first keeps the offset inside the pool.
+info "Querying card pool ($FILTER)…"
+total_rows="$(api_get --data-urlencode "$FILTER" --data "num=1" --data "offset=0" \
+  | jq -r '.meta.total_rows // 0')"
+
+[[ "$total_rows" =~ ^[0-9]+$ ]] && (( total_rows > 0 )) \
+  || die "could not determine pool size — check the --filter value"
+
+if (( COUNT > total_rows )); then
+  info "Pool holds $total_rows cards; reducing count from $COUNT."
+  COUNT="$total_rows"
+fi
+
+max_offset=$(( total_rows - COUNT ))
+offset=0
+(( max_offset > 0 )) && offset=$(( RANDOM % (max_offset + 1) ))
+
+info "Fetching $COUNT cards from offset $offset of $total_rows…"
+
+tmp_cards="$(mktemp "$CACHE_DIR/.cards.XXXXXX.json")"
+trap 'rm -f "$tmp_cards"' EXIT
+
+# Only the fields the lock screen draws are kept. The full response carries set
+# listings and price history that would bloat the cache for no benefit.
+# Normalization itself stays in lib/CardData.js so there is one tested
+# implementation of it rather than a second one written in jq.
+api_get --data-urlencode "$FILTER" --data "num=$COUNT" --data "offset=$offset" \
+  | jq '[
+      .data[]
+      | select(.card_images != null and (.card_images | length) > 0)
+      | {
+          id, name, type, frameType, race, atk, def, level, attribute,
+          archetype, linkval,
+          card_images: [.card_images[0]]
+        }
+    ]' > "$tmp_cards"
+
+fetched="$(jq 'length' "$tmp_cards")"
+(( fetched > 0 )) || die "API returned no usable cards"
+
+info "Downloading $fetched images…"
+
+downloaded=0
+skipped=0
+failed=0
+
+while IFS=$'\t' read -r id url; do
+  target="$IMAGE_DIR/$id.jpg"
+
+  if [[ -s "$target" && $FORCE -eq 0 ]]; then
+    skipped=$(( skipped + 1 ))
+    continue
+  fi
+
+  # Downloaded to a temp name first so an interrupted run never leaves a
+  # truncated JPEG that the lock screen would fail to decode.
+  if curl -sSfL --retry 2 --max-time 30 -A "$USER_AGENT" -o "$target.part" "$url"; then
+    mv -f "$target.part" "$target"
+    downloaded=$(( downloaded + 1 ))
+  else
+    rm -f "$target.part"
+    failed=$(( failed + 1 ))
+  fi
+
+  sleep "$REQUEST_DELAY"
+done < <(jq -r '.[] | [.id, .card_images[0].image_url] | @tsv' "$tmp_cards")
+
+# The cache is additive. A plain overwrite would drop the previous run's cards
+# from the manifest while leaving their images on disk forever, so every run
+# would orphan its predecessor's downloads. Merging by id instead means
+# repeated runs grow the pool and nothing on disk goes unreferenced.
+merged="$(mktemp "$CACHE_DIR/.merged.XXXXXX.json")"
+present="$(mktemp "$CACHE_DIR/.present.XXXXXX.json")"
+trap 'rm -f "$tmp_cards" "$merged" "$present"' EXIT
+
+previous="[]"
+[[ -s "$CARDS_FILE" ]] && previous="$(jq '. // []' "$CARDS_FILE" 2>/dev/null || echo '[]')"
+
+jq -n --argjson old "$previous" --slurpfile new "$tmp_cards" '
+  ($old + $new[0]) | unique_by(.id)
+' > "$merged"
+
+# Presence is checked against the filesystem rather than trusted from the
+# download loop, which also prunes entries whose image an interrupted run left
+# truncated or never wrote.
+jq -r '.[].id' "$merged" | while IFS= read -r id; do
+  [[ -s "$IMAGE_DIR/$id.jpg" ]] && printf '%s\n' "$id"
+done | jq -R 'tonumber' | jq -s '.' > "$present"
+
+jq --slurpfile keep "$present" --arg dir "$IMAGE_DIR" '
+  [ .[]
+    | select(.id as $id | $keep[0] | index($id))
+    | . + { image_local: ($dir + "/" + (.id | tostring) + ".jpg") }
+  ]
+' "$merged" > "$CARDS_FILE.tmp"
+
+usable="$(jq 'length' "$CARDS_FILE.tmp")"
+(( usable > 0 )) || { rm -f "$CARDS_FILE.tmp"; die "no card images could be downloaded"; }
+
+mv -f "$CARDS_FILE.tmp" "$CARDS_FILE"
+trap - EXIT
+
+printf '\nCache ready: %s\n' "$CACHE_DIR"
+printf '  pool: %s   downloaded: %s   reused: %s   failed: %s\n' \
+  "$usable" "$downloaded" "$skipped" "$failed"
