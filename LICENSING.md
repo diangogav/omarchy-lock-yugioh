@@ -42,6 +42,7 @@ artwork", which is a different thing entirely.
 Do not:
 
 - commit card images, thumbnails, or sprite sheets
+- commit `cards.json`, which carries the copyrighted effect and flavour text
 - bundle a pre-populated cache in a release artifact
 - use this project, or its cache, in anything commercial
 
@@ -50,8 +51,12 @@ Do not:
 If this ever needs to be distributed without an asterisk, the only path is to
 stop using Konami's artwork: draw the card frame in QML (border, attribute band,
 level pips, ATK/DEF box) and generate the illustration procedurally from the
-attribute. Card names and numeric stats are thin-copyright factual data; the
-illustration and effect text are not.
+attribute, and drop the card text. Card names and numeric stats are
+thin-copyright factual data; the illustration and the effect text are not.
+
+The card text the lock screen renders is fetched into the user's cache on the
+same terms as the artwork, and is subject to the same rule: it is never
+committed and never redistributed.
 
 ## Sources
 

@@ -9,7 +9,7 @@
   "type": "XYZ Monster",
   "humanReadableCardType": "Xyz Effect Monster",
   "frameType": "xyz",
-  "desc": "2 Level 4 monsters\r\nWhen a monster declares an attack: You can detach 1 material from this card; negate the attack. If this card is targeted for an attack, while it has no material: Destroy this card.",
+  "desc": "Placeholder card text for tests. Real card text is not committed.",
   "race": "Warrior",
   "atk": 2500,
   "def": 2000,

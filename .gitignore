@@ -5,3 +5,6 @@
 *.png
 cache/
 node_modules/
+
+# Carries copyrighted effect and flavour text. Belongs in the user's cache only.
+cards.json

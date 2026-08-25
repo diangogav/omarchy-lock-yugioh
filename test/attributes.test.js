@@ -2,7 +2,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 
 const { qmlRequire } = require("./qml-require.js")
-const { ATTRIBUTES, attributeTheme, lifePoints } = qmlRequire("../lib/Attributes.js")
+const { ATTRIBUTES, attributeTheme } = qmlRequire("../lib/Attributes.js")
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 
@@ -33,17 +33,4 @@ test("attributeTheme falls back to DARK for unknown input", () => {
   assert.deepEqual(attributeTheme("BANANA"), ATTRIBUTES.DARK)
   assert.deepEqual(attributeTheme(null), ATTRIBUTES.DARK)
   assert.deepEqual(attributeTheme(undefined), ATTRIBUTES.DARK)
-})
-
-test("maps battery percentage onto an 8000 life point scale", () => {
-  assert.equal(lifePoints(100), 8000)
-  assert.equal(lifePoints(50), 4000)
-  assert.equal(lifePoints(0), 0)
-})
-
-test("life points clamp to the 0-8000 range and round to whole points", () => {
-  assert.equal(lifePoints(150), 8000)
-  assert.equal(lifePoints(-20), 0)
-  assert.equal(lifePoints(33.333), 2667)
-  assert.equal(lifePoints(null), 8000)
 })

@@ -8,7 +8,7 @@
   "type": "Normal Monster",
   "humanReadableCardType": "Normal Monster",
   "frameType": "normal",
-  "desc": "''The ultimate wizard in terms of attack and defense.''",
+  "desc": "Placeholder card text for tests. Real card text is not committed.",
   "race": "Spellcaster",
   "atk": 2500,
   "def": 2100,

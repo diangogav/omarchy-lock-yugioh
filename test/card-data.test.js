@@ -21,6 +21,7 @@ test("normalizes a normal monster with level, atk and def", () => {
   assert.equal(card.atk, 2500)
   assert.equal(card.def, 2100)
   assert.deepEqual(card.pips, { label: "Level", value: 7 })
+  assert.ok(card.desc.startsWith("Placeholder card text"))
 })
 
 // The API reports an XYZ monster's Rank in the `level` field. Rendering that as
@@ -79,4 +80,14 @@ test("pickImage returns the first artwork and prefers the cropped variant", () =
 test("pickImage survives a card with no images", () => {
   assert.equal(pickImage({ id: 1, name: "x" }, "full"), null)
   assert.equal(pickImage({ id: 1, name: "x", card_images: [] }, "full"), null)
+})
+
+// The card text is what the lock screen now shows in place of the stat bar, so
+// a card that arrives without one must render as empty rather than "undefined".
+test("normalizeCard exposes the card text and defaults it to empty", () => {
+  const withText = normalizeCard(fixture("spell"))
+  assert.ok(withText.desc.length > 0)
+
+  const withoutText = normalizeCard({ id: 1, name: "x", frameType: "normal" })
+  assert.equal(withoutText.desc, "")
 })

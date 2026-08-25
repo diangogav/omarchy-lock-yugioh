@@ -8,6 +8,7 @@
 #
 # Usage:
 #   ygo-lock-fetch [--count N] [--filter 'type=Effect Monster'] [--force]
+#   ygo-lock-fetch --refresh    # re-pull metadata for cards already cached
 
 set -euo pipefail
 
@@ -25,6 +26,7 @@ USER_AGENT="omarchy-lock-yugioh (https://github.com/diango/omarchy-lock-yugioh)"
 COUNT=60
 FILTER="type=Effect Monster"
 FORCE=0
+REFRESH=0
 
 die() { printf 'ygo-lock-fetch: %s\n' "$1" >&2; exit 1; }
 info() { printf '  %s\n' "$1"; }
@@ -33,7 +35,8 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --count)  COUNT="${2:-}"; shift 2 ;;
     --filter) FILTER="${2:-}"; shift 2 ;;
-    --force)  FORCE=1; shift ;;
+    --force)   FORCE=1; shift ;;
+    --refresh) REFRESH=1; shift ;;
     -h|--help) sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
@@ -52,6 +55,41 @@ api_get() {
 }
 
 mkdir -p "$IMAGE_DIR"
+
+tmp_cards="$(mktemp "$CACHE_DIR/.cards.XXXXXX.json")"
+trap 'rm -f "$tmp_cards"' EXIT
+
+# Re-pulls metadata for cards already in the cache instead of drawing new ones.
+# Without this, a card keeps whatever fields it was first written with forever:
+# a new field added here would only ever reach cards fetched after the change.
+if (( REFRESH == 1 )); then
+  [[ -s "$CARDS_FILE" ]] || die "nothing to refresh — the cache is empty"
+
+  mapfile -t cached_ids < <(jq -r '.[].id' "$CARDS_FILE")
+  (( ${#cached_ids[@]} > 0 )) || die "nothing to refresh — the cache holds no cards"
+
+  info "Refreshing metadata for ${#cached_ids[@]} cached cards…"
+
+  chunk_file="$(mktemp "$CACHE_DIR/.chunks.XXXXXX.json")"
+  : > "$chunk_file"
+
+  # Chunked so the id list never outgrows a sane URL length.
+  for (( i = 0; i < ${#cached_ids[@]}; i += 80 )); do
+    ids="$(IFS=,; echo "${cached_ids[*]:i:80}")"
+    api_get --data-urlencode "id=$ids" \
+      | jq -c '.data[]? | select(.card_images != null and (.card_images | length) > 0)
+          | { id, name, type, frameType, race, atk, def, level, attribute,
+              archetype, linkval, desc, card_images: [.card_images[0]] }' >> "$chunk_file"
+    sleep "$REQUEST_DELAY"
+  done
+
+  jq -s '.' "$chunk_file" > "$tmp_cards"
+  rm -f "$chunk_file"
+
+  fetched="$(jq 'length' "$tmp_cards")"
+  (( fetched > 0 )) || die "refresh returned no cards"
+  info "Refreshed $fetched cards."
+else
 
 # A random offset into the filtered pool is what makes each cache a different
 # set of cards. Asking for the total first keeps the offset inside the pool.
@@ -73,9 +111,6 @@ offset=0
 
 info "Fetching $COUNT cards from offset $offset of $total_rows…"
 
-tmp_cards="$(mktemp "$CACHE_DIR/.cards.XXXXXX.json")"
-trap 'rm -f "$tmp_cards"' EXIT
-
 # Only the fields the lock screen draws are kept. The full response carries set
 # listings and price history that would bloat the cache for no benefit.
 # Normalization itself stays in lib/CardData.js so there is one tested
@@ -86,15 +121,20 @@ api_get --data-urlencode "$FILTER" --data "num=$COUNT" --data "offset=$offset" \
       | select(.card_images != null and (.card_images | length) > 0)
       | {
           id, name, type, frameType, race, atk, def, level, attribute,
-          archetype, linkval,
+          archetype, linkval, desc,
           card_images: [.card_images[0]]
         }
     ]' > "$tmp_cards"
 
 fetched="$(jq 'length' "$tmp_cards")"
 (( fetched > 0 )) || die "API returned no usable cards"
+fi
 
-info "Downloading $fetched images…"
+if (( REFRESH == 1 )); then
+  info "Verifying $fetched cached images…"
+else
+  info "Downloading $fetched images…"
+fi
 
 downloaded=0
 skipped=0
@@ -132,8 +172,13 @@ trap 'rm -f "$tmp_cards" "$merged" "$present"' EXIT
 previous="[]"
 [[ -s "$CARDS_FILE" ]] && previous="$(jq '. // []' "$CARDS_FILE" 2>/dev/null || echo '[]')"
 
+# Freshly fetched data wins on an id collision. `unique_by` would keep the
+# older entry instead, which silently pins every cached card to whatever schema
+# it was first written with — a new field or an errata would never reach a card
+# already on disk. Folding into an object keyed by id makes the later write win.
 jq -n --argjson old "$previous" --slurpfile new "$tmp_cards" '
-  ($old + $new[0]) | unique_by(.id)
+  reduce (($old + $new[0])[]) as $card ({}; .[$card.id | tostring] = $card)
+  | [ .[] ]
 ' > "$merged"
 
 # Presence is checked against the filesystem rather than trusted from the

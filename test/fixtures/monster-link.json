@@ -9,7 +9,7 @@
   "type": "Link Monster",
   "humanReadableCardType": "Link Effect Monster",
   "frameType": "link",
-  "desc": "2+ Effect Monsters\r\nGains 500 ATK for each monster it points to. When your opponent activates a card or effect that targets a card(s) you control (Quick Effect): You can Tribute 1 monster this card points to; negate the activation, and if you do, destroy that card.",
+  "desc": "Placeholder card text for tests. Real card text is not committed.",
   "race": "Cyberse",
   "atk": 2300,
   "def": null,

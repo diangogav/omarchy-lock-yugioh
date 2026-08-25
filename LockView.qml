@@ -28,7 +28,6 @@ Item {
 
   property var card: null
   property string cardError: ""
-  property real batteryPercent: 100
   property bool syncingPasswordText: false
 
   readonly property var theme: Attributes.attributeTheme(card ? card.attribute : null)
@@ -37,6 +36,7 @@ Item {
   readonly property int cardWidth: 300
   readonly property int cardHeight: Math.round(cardWidth * 1.458) // real card aspect
   readonly property int fieldWidth: 340
+  readonly property int textWidth: 420
   readonly property int fieldHeight: 58
   readonly property bool errorState: failureMessage.length > 0
 
@@ -239,12 +239,37 @@ Item {
         }
       }
 
-      // ---- Life points -------------------------------------------------
-      LpBar {
-        width: root.fieldWidth
+      // ---- Card text ---------------------------------------------------
+      // The real card's text box. Normal Monsters carry flavour text, which is
+      // printed in italics on the physical card, so the frame decides the style.
+      Rectangle {
+        width: root.textWidth
         anchors.horizontalCenter: parent.horizontalCenter
-        batteryPercent: root.batteryPercent
-        accent: root.theme.accent
+        implicitHeight: cardText.implicitHeight + 24
+        visible: root.hasCard && cardText.text.length > 0
+        radius: 6
+        color: Qt.rgba(0, 0, 0, 0.45)
+        border.width: 1
+        border.color: Qt.rgba(root.theme.accent.r, root.theme.accent.g, root.theme.accent.b, 0.45)
+
+        Text {
+          id: cardText
+          anchors.fill: parent
+          anchors.margins: 12
+          text: root.hasCard ? root.card.desc : ""
+          color: "#d4d4d8"
+          font.family: Style.font.family
+          font.pixelSize: 13
+          font.italic: root.hasCard && root.card.frame === "normal"
+          lineHeight: 1.25
+          wrapMode: Text.WordWrap
+          horizontalAlignment: Text.AlignLeft
+
+          // Some effect text runs long enough to push the password field off a
+          // short screen, so it is capped and elided rather than allowed to grow.
+          maximumLineCount: 6
+          elide: Text.ElideRight
+        }
       }
 
       // ---- Password ----------------------------------------------------

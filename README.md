@@ -2,7 +2,7 @@
 
 A Quickshell session lock for [Omarchy](https://omarchy.org) 4 that draws a
 random Yu-Gi-Oh card every time you lock, colours the whole screen by that
-card's Attribute, and renders your battery charge as Life Points.
+card's Attribute, and tilts it under the pointer with a holographic foil sheen.
 
 > No card artwork ships in this repository. Images are fetched into your own
 > cache at your request. Read [LICENSING.md](LICENSING.md) before contributing.
@@ -46,12 +46,16 @@ ygo-lock-fetch                                  # 60 Effect Monsters
 ygo-lock-fetch --count 200                      # a bigger pool
 ygo-lock-fetch --filter 'archetype=Blue-Eyes'   # any YGOPRODeck filter
 ygo-lock-fetch --force                          # re-download existing images
+ygo-lock-fetch --refresh                        # re-pull metadata for cached cards
 ```
 
 The cache is **additive**: each run merges into the existing pool rather than
 replacing it, so repeated runs grow your card collection and nothing already on
 disk is orphaned. Only cards whose image is actually present on disk make it
 into the manifest, so the lock screen can never pick a card it cannot draw.
+
+`--refresh` matters after an upgrade: a cached card otherwise keeps whatever
+fields it was first written with, so a newly added field never reaches it.
 
 The script paces its requests well under YGOPRODeck's 20/second limit — going
 over gets your IP blocked for an hour.
@@ -64,7 +68,7 @@ over gets your IP blocked for an hour.
 | Monster Type / Race | Shown in the card identity line |
 | Level / Rank / Link rating | Shown in the card identity line |
 | ATK / DEF | Stat row (hidden for Spells and Traps) |
-| Life Points | Battery charge, on an 8000 LP scale |
+| Effect / flavour text | Card text box below the art |
 
 Spells and Traps report no attribute, so they get synthetic `SPELL` and `TRAP`
 tokens with their own frame colours. XYZ monsters report their Rank in the
@@ -79,9 +83,10 @@ normalizer handles all three.
 | `LockView.qml` | Card layout, password field, empty-cache state |
 | `CardService.qml` | Reads the local pool, draws one card per lock |
 | `Ambient.qml` | Parameterised mote field, one tuning row per attribute |
-| `LpBar.qml` | Battery rendered as Life Points |
+| `HoloCard.qml` | Perspective tilt, specular glare and rainbow foil |
+| `lib/Holo.js` | Tilt, glare and foil-sheen maths. Tested. |
 | `lib/CardData.js` | Normalizes a YGOPRODeck card. Tested. |
-| `lib/Attributes.js` | Attribute → colour/effect, battery → LP. Tested. |
+| `lib/Attributes.js` | Attribute → colour, glow and ambient effect. Tested. |
 | `bin/ygo-lock-fetch` | Populates the local cache |
 
 `Service.qml` is a fork of `/usr/share/omarchy/shell/plugins/lock/Service.qml`
