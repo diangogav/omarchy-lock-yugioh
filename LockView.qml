@@ -96,24 +96,19 @@ Item {
       brightness: -0.15
     }
 
-    // Attribute light, radiating from the card. Replaced a flat full-screen
-    // wash, which tinted every pixel equally and so read as a colour filter
-    // rather than as the card lighting the room.
-    Aura {
+    // Attribute wash: tints the whole scene toward the drawn card's element.
+    Rectangle {
       anchors.fill: parent
-      tint: root.theme.glow
-      active: root.hasCard && (root.loadBackground || root.inputEnabled)
-      intensity: root.hasCard ? 1 : 0
-
-      Behavior on intensity { NumberAnimation { duration: 600 } }
-      Behavior on tint { ColorAnimation { duration: 600 } }
+      color: root.theme.glow
+      opacity: root.hasCard ? 0.28 : 0
+      Behavior on opacity { NumberAnimation { duration: 600 } }
+      Behavior on color { ColorAnimation { duration: 600 } }
     }
 
     Ambient {
       anchors.fill: parent
       effect: root.theme.effect
       tint: root.theme.accent
-      density: 40
       active: root.hasCard && (root.loadBackground || root.inputEnabled)
     }
 
