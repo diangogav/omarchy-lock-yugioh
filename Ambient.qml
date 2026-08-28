@@ -33,6 +33,13 @@ Item {
 
   readonly property var spec: effects[effect] || effects["embers"]
 
+  // Cheap integer hash to [0,1). Any two different salts give streams with no
+  // visible relationship to each other.
+  function hash(n) {
+    var x = Math.sin(n * 127.1 + 311.7) * 43758.5453123
+    return x - Math.floor(x)
+  }
+
   clip: true
 
   Repeater {
@@ -41,10 +48,15 @@ Item {
     delegate: Rectangle {
       id: mote
 
-      // Deterministic per-index scatter keeps motes from clumping at spawn
-      // while avoiding a visible restart when the field reloads.
-      readonly property real seed: (index * 0.6180339887) % 1.0
-      readonly property real seedB: (index * 0.3819660113) % 1.0
+      // Deterministic per-index scatter, still stable across reloads.
+      //
+      // These were golden-ratio multiples of index: 0.618 and 0.382. Because
+      // those sum to 1, seedB was almost exactly 1 - seed, so a mote's start
+      // position and its animation phase moved together and the whole field
+      // rendered as one diagonal line of dots. Independent integer hashes give
+      // genuinely uncorrelated streams.
+      readonly property real seed: hash(index * 2 + 1)
+      readonly property real seedB: hash(index * 2 + 977)
       readonly property real drift: root.spec.sway * root.width * 0.25
 
       width: root.spec.size * (0.9 + seedB * 1.3)
