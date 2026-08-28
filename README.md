@@ -32,8 +32,16 @@ omarchy-shell lock preview
 - Omarchy 4 (Quickshell)
 - `curl` and `jq` for the fetch script
 
-Only one lock plugin can be active at a time. If you already run another one
-(including the stock `omarchy.lock`), disable it first.
+The manifest declares `clonedFrom: omarchy.lock`, so enabling this **disables
+the stock lock screen automatically**, and disabling it puts the stock one back.
+Nothing to do by hand.
+
+Only one lock plugin can be active at a time, though. If you already run
+*another* third-party lock, disable that one first:
+
+```bash
+omarchy plugin disable <its-id>     # omarchy plugin list, to find it
+```
 
 ## The card cache
 
