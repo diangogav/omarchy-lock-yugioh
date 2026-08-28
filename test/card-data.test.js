@@ -91,3 +91,21 @@ test("normalizeCard exposes the card text and defaults it to empty", () => {
   const withoutText = normalizeCard({ id: 1, name: "x", frameType: "normal" })
   assert.equal(withoutText.desc, "")
 })
+
+// Slifer and Ra have variable ATK/DEF printed as "?" on the physical card. The
+// API encodes that as -1, which would render as "ATK -1" — a number the game
+// has no concept of — so it is surfaced as the "?" the card actually shows.
+test("renders an unknown ATK/DEF as ? rather than the API's -1", () => {
+  const card = normalizeCard(fixture("monster-unknown-stats"))
+
+  assert.equal(card.attribute, "DIVINE")
+  assert.equal(card.atk, "?")
+  assert.equal(card.def, "?")
+})
+
+test("a real zero stat is kept, not mistaken for unknown", () => {
+  const card = normalizeCard({ id: 1, name: "x", frameType: "effect", atk: 0, def: 0 })
+
+  assert.equal(card.atk, 0)
+  assert.equal(card.def, 0)
+})

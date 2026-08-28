@@ -1,0 +1,22 @@
+{
+  "id": 10000020,
+  "name": "Slifer the Sky Dragon",
+  "type": "Effect Monster",
+  "frameType": "effect",
+  "race": "Divine-Beast",
+  "atk": -1,
+  "def": -1,
+  "level": 10,
+  "attribute": "DIVINE",
+  "archetype": "Egyptian God",
+  "linkval": null,
+  "desc": "Placeholder card text for tests. Real card text is not committed.",
+  "card_images": [
+    {
+      "id": 10000020,
+      "image_url": "https://images.ygoprodeck.com/images/cards/10000020.jpg",
+      "image_url_small": "https://images.ygoprodeck.com/images/cards_small/10000020.jpg",
+      "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/10000020.jpg"
+    }
+  ]
+}
