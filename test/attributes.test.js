@@ -47,3 +47,30 @@ test("life points clamp to the 0-8000 range and round to whole points", () => {
   assert.equal(lifePoints(33.333), 2667)
   assert.equal(lifePoints(null), 8000)
 })
+
+// Every glow is painted as a full-screen wash behind the card. A pale glow
+// turns that wash into washed-out mud instead of atmosphere — LIGHT shipped at
+// luminance 0.893 while every other attribute sat near 0.05, and every LIGHT
+// card looked flat because of it. The wash must stay dark; the accent is what
+// carries the attribute's brightness.
+function relativeLuminance(hex) {
+  const channel = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+test("every glow is dark enough to work as a full-screen wash", () => {
+  for (const [name, theme] of Object.entries(ATTRIBUTES)) {
+    const lum = relativeLuminance(theme.glow)
+    assert.ok(lum < 0.25, `${name} glow ${theme.glow} has luminance ${lum.toFixed(3)}; a wash must stay dark`)
+  }
+})
+
+test("every accent is brighter than the glow it sits against", () => {
+  for (const [name, theme] of Object.entries(ATTRIBUTES)) {
+    assert.ok(
+      relativeLuminance(theme.accent) > relativeLuminance(theme.glow),
+      `${name} accent must read against its own wash`
+    )
+  }
+})
