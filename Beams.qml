@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 
 // Shafts of light rising from the floor of the scene, in the drawn card's
 // attribute colour. Gives the screen a horizon — the aura says the card is lit,
@@ -29,16 +28,7 @@ Item {
     return x - Math.floor(x)
   }
 
-  // A shaft of light has no edge. Without this blur the gradient rectangles
-  // read as flat grey polygons laid over the scene rather than as light.
-  layer.enabled: true
-  layer.effect: MultiEffect {
-    blurEnabled: true
-    blur: 1.0
-    blurMax: 48
-    blurMultiplier: 1.2
-    autoPaddingEnabled: false
-  }
+
 
   Repeater {
     model: root.active ? root.count : 0
@@ -68,14 +58,26 @@ Item {
       property real sway: 0
       rotation: baseRotation + sway
 
-      Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-          // Transparent at the top so the beam dissolves into the scene
-          // instead of ending on a line.
-          GradientStop { position: 0.00; color: "transparent" }
-          GradientStop { position: 0.55; color: Qt.rgba(root.lit.r, root.lit.g, root.lit.b, 0.045) }
-          GradientStop { position: 1.00; color: Qt.rgba(root.lit.r, root.lit.g, root.lit.b, 0.11) }
+      // Soft edges by stacking three widths instead of blurring the layer.
+      // A `layer.effect: MultiEffect` here segfaults the shell during component
+      // finalize — the same crash signature the Shape curve renderer produced —
+      // and a lock screen cannot afford a decorative crash. Overlapping
+      // gradients approximate the falloff at no such risk.
+      Repeater {
+        model: 3
+        delegate: Rectangle {
+          readonly property real step: index / 2          // 0, 0.5, 1
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.bottom: parent.bottom
+          width: parent.width * (1.0 - step * 0.62)
+          height: parent.height
+          gradient: Gradient {
+            // Transparent at the top so the beam dissolves into the scene
+            // instead of ending on a line.
+            GradientStop { position: 0.00; color: "transparent" }
+            GradientStop { position: 0.55; color: Qt.rgba(root.lit.r, root.lit.g, root.lit.b, 0.022) }
+            GradientStop { position: 1.00; color: Qt.rgba(root.lit.r, root.lit.g, root.lit.b, 0.055) }
+          }
         }
       }
 
