@@ -58,11 +58,14 @@ Item {
       property real sway: 0
       rotation: baseRotation + sway
 
-      // Soft edges by stacking three widths instead of blurring the layer.
-      // A `layer.effect: MultiEffect` here segfaults the shell during component
-      // finalize — the same crash signature the Shape curve renderer produced —
-      // and a lock screen cannot afford a decorative crash. Overlapping
-      // gradients approximate the falloff at no such risk.
+      // Soft edges by stacking three widths rather than blurring the layer.
+      //
+      // A `layer.effect: MultiEffect` was tried first and coincided with a
+      // shell segfault, but that crash turned out to be intermittent and tied
+      // to hot-reloading a changed plugin, not to this element — eight restarts
+      // without a file change produced none. Stacking is kept because it needs
+      // no offscreen render target for a purely decorative layer, not because
+      // the blur was proven guilty.
       Repeater {
         model: 3
         delegate: Rectangle {
