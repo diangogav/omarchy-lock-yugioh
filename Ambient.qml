@@ -13,22 +13,25 @@ Item {
   // Same reason as Beams: a 3px mote in the background's own colour is
   // invisible. Motes read as sparks only when they are brighter than what
   // they drift across.
-  readonly property color lit: Qt.lighter(tint, 1.9)
+  readonly property color lit: Qt.lighter(tint, 1.75)
   property int density: 28
   property bool active: true
 
   readonly property var effects: ({
     // rise: vertical drift (negative rises), sway: horizontal wander,
     // size: mote radius, life: travel duration in ms, alpha: peak opacity.
-    "embers":  { rise: -1.0, sway: 0.35, size: 4,  life: 9000,  alpha: 0.85, round: true },
-    "rays":    { rise: -0.3, sway: 0.10, size: 3,  life: 14000, alpha: 0.70, round: true },
-    "flames":  { rise: -1.6, sway: 0.55, size: 5,  life: 6500,  alpha: 0.90, round: true },
-    "bubbles": { rise: -0.8, sway: 0.45, size: 6,  life: 11000, alpha: 0.65, round: true },
-    "dust":    { rise:  0.4, sway: 0.30, size: 3,  life: 13000, alpha: 0.55, round: true },
-    "gusts":   { rise: -0.2, sway: 1.00, size: 4,  life: 7500,  alpha: 0.65, round: false },
-    "aureole": { rise: -0.5, sway: 0.20, size: 5,  life: 10000, alpha: 0.85, round: true },
-    "sigils":  { rise: -0.6, sway: 0.25, size: 4,  life: 12000, alpha: 0.75, round: false },
-    "shards":  { rise:  1.2, sway: 0.20, size: 4,  life: 8000,  alpha: 0.80, round: false }
+    //
+    // All round: these read as scattered points of light, not as shards or
+    // streaks. The attributes differ in how they move, not in what they are.
+    "embers":  { rise: -1.0, sway: 0.35, size: 3,  life: 9000,  alpha: 0.50, round: true },
+    "rays":    { rise: -0.3, sway: 0.10, size: 3,  life: 14000, alpha: 0.42, round: true },
+    "flames":  { rise: -1.6, sway: 0.55, size: 3,  life: 6500,  alpha: 0.55, round: true },
+    "bubbles": { rise: -0.8, sway: 0.45, size: 4,  life: 11000, alpha: 0.40, round: true },
+    "dust":    { rise:  0.4, sway: 0.30, size: 2,  life: 13000, alpha: 0.35, round: true },
+    "gusts":   { rise: -0.2, sway: 1.00, size: 3,  life: 7500,  alpha: 0.40, round: true },
+    "aureole": { rise: -0.5, sway: 0.20, size: 3,  life: 10000, alpha: 0.50, round: true },
+    "sigils":  { rise: -0.6, sway: 0.25, size: 3,  life: 12000, alpha: 0.45, round: true },
+    "shards":  { rise:  1.2, sway: 0.20, size: 3,  life: 8000,  alpha: 0.48, round: true }
   })
 
   readonly property var spec: effects[effect] || effects["embers"]
@@ -65,7 +68,7 @@ Item {
       // the screen edge until its fade caught up.
       readonly property int travel: Math.round(root.spec.life * (0.7 + seed * 0.6))
 
-      width: root.spec.size * (0.9 + seedB * 1.3)
+      width: root.spec.size * (0.5 + seedB * 0.8)
       height: root.spec.round ? width : width * 2.4
       radius: root.spec.round ? width / 2 : 1
       color: root.lit

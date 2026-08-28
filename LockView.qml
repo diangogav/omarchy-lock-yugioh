@@ -109,22 +109,11 @@ Item {
       Behavior on tint { ColorAnimation { duration: 600 } }
     }
 
-    // Drawn after the Aura on purpose. The vignette bottoms out near 72% black
-    // at the screen edges — precisely where these rise from — so underneath it
-    // the shafts were being erased by the very layer meant to frame them.
-    Beams {
-      anchors.fill: parent
-      tint: root.theme.accent
-      active: root.hasCard && (root.loadBackground || root.inputEnabled)
-      intensity: root.hasCard ? 1 : 0
-      Behavior on intensity { NumberAnimation { duration: 600 } }
-    }
-
     Ambient {
       anchors.fill: parent
       effect: root.theme.effect
       tint: root.theme.accent
-      density: 95
+      density: 110
       active: root.hasCard && (root.loadBackground || root.inputEnabled)
     }
 

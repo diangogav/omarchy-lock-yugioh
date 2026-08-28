@@ -83,8 +83,9 @@ normalizer handles all three.
 | `Service.qml` | Session lock, PAM password and fingerprint flows. Forked from the stock Omarchy lock; **the auth logic is unchanged**. |
 | `LockView.qml` | Card layout, password field, empty-cache state |
 | `CardService.qml` | Reads the local pool, draws one card per lock |
-| `Ambient.qml` | Parameterised mote field, one tuning row per attribute |
+| `Ambient.qml` | Scattered points of light, one tuning row per attribute |
 | `HoloCard.qml` | Perspective tilt, specular glare and rainbow foil |
+| `Aura.qml` | Radial attribute light and vignette behind the card |
 | `LpCounter.qml` | Battery as a compact life-point readout |
 | `lib/Holo.js` | Tilt, glare and foil-sheen maths. Tested. |
 | `lib/CardData.js` | Normalizes a YGOPRODeck card. Tested. |
