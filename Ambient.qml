@@ -59,6 +59,12 @@ Item {
       readonly property real seedB: hash(index * 2 + 977)
       readonly property real drift: root.spec.sway * root.width * 0.25
 
+      // One timeline for travel and fade. These used to differ — y ran for
+      // life * (0.7..1.3) while the fade always ran for exactly life — so a
+      // mote that finished crossing early sat parked and still visible against
+      // the screen edge until its fade caught up.
+      readonly property int travel: Math.round(root.spec.life * (0.7 + seed * 0.6))
+
       width: root.spec.size * (0.9 + seedB * 1.3)
       height: root.spec.round ? width : width * 2.4
       radius: root.spec.round ? width / 2 : 1
@@ -80,7 +86,7 @@ Item {
             property: "y"
             from: root.spec.rise < 0 ? root.height + mote.height : -mote.height
             to: root.spec.rise < 0 ? -mote.height : root.height + mote.height
-            duration: root.spec.life * (0.7 + mote.seed * 0.6)
+            duration: mote.travel
             easing.type: Easing.Linear
           }
 
@@ -89,23 +95,23 @@ Item {
               target: mote
               property: "x"
               to: mote.x + mote.drift
-              duration: root.spec.life * 0.5
+              duration: mote.travel * 0.5
               easing.type: Easing.InOutSine
             }
             NumberAnimation {
               target: mote
               property: "x"
               to: mote.x - mote.drift
-              duration: root.spec.life * 0.5
+              duration: mote.travel * 0.5
               easing.type: Easing.InOutSine
             }
           }
 
           // Fades in and back out so motes never pop at the screen edge.
           SequentialAnimation {
-            NumberAnimation { target: mote; property: "opacity"; to: root.spec.alpha; duration: root.spec.life * 0.25 }
-            PauseAnimation { duration: root.spec.life * 0.5 }
-            NumberAnimation { target: mote; property: "opacity"; to: 0; duration: root.spec.life * 0.25 }
+            NumberAnimation { target: mote; property: "opacity"; to: root.spec.alpha; duration: mote.travel * 0.25 }
+            PauseAnimation { duration: mote.travel * 0.5 }
+            NumberAnimation { target: mote; property: "opacity"; to: 0; duration: mote.travel * 0.25 }
           }
         }
       }
