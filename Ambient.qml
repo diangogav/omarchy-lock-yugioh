@@ -62,8 +62,14 @@ Item {
       radius: width / 2
       color: root.lit
 
+      // `y` stays a binding. Animating it directly would overwrite that
+      // binding with whatever restY happened to be when the animation started
+      // — and it starts during layout, while root.height is still 0, which
+      // pinned every point to the top edge. The drift is a separate offset.
+      property real driftY: 0
+
       x: hx * root.width
-      y: restY
+      y: restY + driftY
 
       // Starts dark and comes up on its own phase, so the field never pulses
       // in unison the way a shared timeline would make it.
@@ -96,14 +102,14 @@ Item {
         loops: Animation.Infinite
 
         NumberAnimation {
-          target: point; property: "y"
-          to: point.restY - root.spec.drift
+          target: point; property: "driftY"
+          to: -root.spec.drift
           duration: root.spec.period * (1.6 + point.hx)
           easing.type: Easing.InOutSine
         }
         NumberAnimation {
-          target: point; property: "y"
-          to: point.restY + root.spec.drift
+          target: point; property: "driftY"
+          to: root.spec.drift
           duration: root.spec.period * (1.6 + point.hy)
           easing.type: Easing.InOutSine
         }
