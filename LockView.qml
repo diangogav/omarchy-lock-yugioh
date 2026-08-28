@@ -96,19 +96,35 @@ Item {
       brightness: -0.15
     }
 
-    // Attribute wash: tints the whole scene toward the drawn card's element.
-    Rectangle {
+    // Attribute light, radiating from the card. Replaced a flat full-screen
+    // wash, which tinted every pixel equally and so read as a colour filter
+    // rather than as the card lighting the room.
+    Aura {
       anchors.fill: parent
-      color: root.theme.glow
-      opacity: root.hasCard ? 0.28 : 0
-      Behavior on opacity { NumberAnimation { duration: 600 } }
-      Behavior on color { ColorAnimation { duration: 600 } }
+      tint: root.theme.glow
+      active: root.hasCard && (root.loadBackground || root.inputEnabled)
+      intensity: root.hasCard ? 1 : 0
+
+      Behavior on intensity { NumberAnimation { duration: 600 } }
+      Behavior on tint { ColorAnimation { duration: 600 } }
+    }
+
+    // Drawn after the Aura on purpose. The vignette bottoms out near 72% black
+    // at the screen edges — precisely where these rise from — so underneath it
+    // the shafts were being erased by the very layer meant to frame them.
+    Beams {
+      anchors.fill: parent
+      tint: root.theme.accent
+      active: root.hasCard && (root.loadBackground || root.inputEnabled)
+      intensity: root.hasCard ? 1 : 0
+      Behavior on intensity { NumberAnimation { duration: 600 } }
     }
 
     Ambient {
       anchors.fill: parent
       effect: root.theme.effect
       tint: root.theme.accent
+      density: 95
       active: root.hasCard && (root.loadBackground || root.inputEnabled)
     }
 

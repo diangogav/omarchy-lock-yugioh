@@ -9,21 +9,26 @@ Item {
 
   property string effect: "embers"
   property color tint: "#8b5cf6"
+
+  // Same reason as Beams: a 3px mote in the background's own colour is
+  // invisible. Motes read as sparks only when they are brighter than what
+  // they drift across.
+  readonly property color lit: Qt.lighter(tint, 1.9)
   property int density: 28
   property bool active: true
 
   readonly property var effects: ({
     // rise: vertical drift (negative rises), sway: horizontal wander,
     // size: mote radius, life: travel duration in ms, alpha: peak opacity.
-    "embers":  { rise: -1.0, sway: 0.35, size: 3,  life: 9000,  alpha: 0.55, round: true },
-    "rays":    { rise: -0.3, sway: 0.10, size: 2,  life: 14000, alpha: 0.40, round: true },
-    "flames":  { rise: -1.6, sway: 0.55, size: 4,  life: 6500,  alpha: 0.65, round: true },
-    "bubbles": { rise: -0.8, sway: 0.45, size: 5,  life: 11000, alpha: 0.35, round: true },
-    "dust":    { rise:  0.4, sway: 0.30, size: 2,  life: 13000, alpha: 0.30, round: true },
-    "gusts":   { rise: -0.2, sway: 1.00, size: 3,  life: 7500,  alpha: 0.35, round: false },
-    "aureole": { rise: -0.5, sway: 0.20, size: 4,  life: 10000, alpha: 0.60, round: true },
-    "sigils":  { rise: -0.6, sway: 0.25, size: 3,  life: 12000, alpha: 0.45, round: false },
-    "shards":  { rise:  1.2, sway: 0.20, size: 3,  life: 8000,  alpha: 0.50, round: false }
+    "embers":  { rise: -1.0, sway: 0.35, size: 4,  life: 9000,  alpha: 0.85, round: true },
+    "rays":    { rise: -0.3, sway: 0.10, size: 3,  life: 14000, alpha: 0.70, round: true },
+    "flames":  { rise: -1.6, sway: 0.55, size: 5,  life: 6500,  alpha: 0.90, round: true },
+    "bubbles": { rise: -0.8, sway: 0.45, size: 6,  life: 11000, alpha: 0.65, round: true },
+    "dust":    { rise:  0.4, sway: 0.30, size: 3,  life: 13000, alpha: 0.55, round: true },
+    "gusts":   { rise: -0.2, sway: 1.00, size: 4,  life: 7500,  alpha: 0.65, round: false },
+    "aureole": { rise: -0.5, sway: 0.20, size: 5,  life: 10000, alpha: 0.85, round: true },
+    "sigils":  { rise: -0.6, sway: 0.25, size: 4,  life: 12000, alpha: 0.75, round: false },
+    "shards":  { rise:  1.2, sway: 0.20, size: 4,  life: 8000,  alpha: 0.80, round: false }
   })
 
   readonly property var spec: effects[effect] || effects["embers"]
@@ -42,10 +47,10 @@ Item {
       readonly property real seedB: (index * 0.3819660113) % 1.0
       readonly property real drift: root.spec.sway * root.width * 0.25
 
-      width: root.spec.size * (0.6 + seedB * 0.9)
+      width: root.spec.size * (0.9 + seedB * 1.3)
       height: root.spec.round ? width : width * 2.4
       radius: root.spec.round ? width / 2 : 1
-      color: root.tint
+      color: root.lit
       opacity: 0
 
       x: seed * root.width
