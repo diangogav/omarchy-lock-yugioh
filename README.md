@@ -55,6 +55,7 @@ ygo-lock-fetch --count 200                      # a bigger pool
 ygo-lock-fetch --filter 'archetype=Blue-Eyes'   # any YGOPRODeck filter
 ygo-lock-fetch --force                          # re-download existing images
 ygo-lock-fetch --refresh                        # re-pull metadata for cached cards
+ygo-lock-fetch --filter 'attribute=DIVINE'      # the Egyptian Gods
 ```
 
 The cache is **additive**: each run merges into the existing pool rather than
@@ -79,8 +80,12 @@ over gets your IP blocked for an hour.
 | Effect / flavour text | Card text box below the art |
 | Life Points | Battery charge, on an 8000 LP scale |
 
+The default filter is `type=Effect Monster`, which excludes the Egyptian Gods —
+pull them with `--filter 'attribute=DIVINE'`.
+
 Spells and Traps report no attribute, so they get synthetic `SPELL` and `TRAP`
-tokens with their own frame colours. XYZ monsters report their Rank in the
+tokens with their own frame colours. Slifer and Ra report their variable ATK/DEF
+as `-1`, which is rendered as the `?` the printed card shows. XYZ monsters report their Rank in the
 API's `level` field, and Link monsters use `linkval` with no DEF — the
 normalizer handles all three.
 
